@@ -1,10 +1,9 @@
 """Interface web locale de simulation SafeTox-OCP."""
 import json
 import math
-import secrets
 import webbrowser
+from collections import Counter
 from dataclasses import asdict
-from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
@@ -15,6 +14,35 @@ WEB_ROOT = Path(__file__).resolve().parent
 
 GRID = ev.load_matrix()
 ROWS, COLS = len(GRID), len(GRID[0])
+
+
+def load_buildings():
+    plan = json.loads((ev.ROOT / 'plan_ocp/selection_manuelle.json').read_text(encoding='utf-8'))
+    width, height = plan['reference_size']
+    buildings, footprints = [], []
+    for shape in plan['shapes']:
+        if shape['class'] != ev.OBSTACLE:
+            continue
+        left, top, right, bottom = shape['xy']
+        right += 1
+        bottom += 1
+        weights = Counter()
+        for y in range(top, bottom):
+            row = y * ROWS // height
+            for x in range(left, right):
+                if shape['type'] == 'ellipse':
+                    dx = (2*x + 1 - left - right) / (right-left)
+                    dy = (2*y + 1 - top - bottom) / (bottom-top)
+                    if dx*dx + dy*dy > 1:
+                        continue
+                weights[row, x * COLS // width] += 1
+        buildings.append(dict(kind=shape['type'], bounds=[left/width, top/height,
+                              right/width, bottom/height]))
+        footprints.append(weights)
+    return buildings, footprints
+
+
+BUILDINGS, FOOTPRINTS = load_buildings()
 ASSETS = {
     '/': ('web/index.html', 'text/html; charset=utf-8'),
     '/style.css': ('web/style.css', 'text/css'),
@@ -51,36 +79,31 @@ def calculate(data):
         return result
     return dict(proposed=route(number('weight', 20), number('threshold', 100) if data['block'] else None),
                 baseline=route(0, None) if data['compare'] else None,
+                buildingRisk=[sum(risk[r][c]*area for (r, c), area in weights.items())
+                              / weights.total() for weights in FOOTPRINTS],
                 risk=[[round(value, 2) for value in row] for row in risk])
 
 
 class Handler(BaseHTTPRequestHandler):
-    sessions = set()
-
-    def reply(self, status, body, mime='application/json', cookie=None):
+    def reply(self, status, body, mime='application/json'):
         if not isinstance(body, bytes):
             body = json.dumps(body, allow_nan=False).encode()
         self.send_response(status)
         self.send_header('Content-Type', mime)
         self.send_header('Content-Length', str(len(body)))
         self.send_header('Cache-Control', 'no-store')
-        if cookie:
-            self.send_header('Set-Cookie', cookie + '; Path=/; HttpOnly; SameSite=Strict')
         self.end_headers()
         self.wfile.write(body)
 
-    def token(self):
-        cookies = SimpleCookie(self.headers.get('Cookie', ''))
-        return cookies['safetox'].value if 'safetox' in cookies else ''
-
     def do_GET(self):
         path = urlsplit(self.path).path
-        if path == '/api/site' and self.token() in self.sessions:
-            return self.reply(200, dict(grid=GRID, exits=ev.exits_of(GRID), cell=ev.CELL_M))
+        if path == '/api/site':
+            return self.reply(200, dict(grid=GRID, exits=ev.exits_of(GRID), cell=ev.CELL_M,
+                                        buildings=BUILDINGS))
         if path in ASSETS:
             file, mime = ASSETS[path]
             return self.reply(200, ((ev.ROOT if path == '/plan.png' else WEB_ROOT) / file).read_bytes(), mime)
-        self.reply(401 if path == '/api/site' else 404, {})
+        self.reply(404, {})
 
     def do_POST(self):
         try:
@@ -88,17 +111,6 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get_content_type() != 'application/json' or not 0 < length <= 160000:
                 return self.reply(400, {})
             data = json.loads(self.rfile.read(length))
-            if self.path == '/api/login':
-                if data.get('email') != 'demo@safetox.ma' or data.get('password') != 'SafeTox-demo':
-                    return self.reply(401, {})
-                token = secrets.token_urlsafe(32)
-                self.sessions.add(token)
-                return self.reply(200, {}, cookie='safetox=' + token)
-            if self.token() not in self.sessions:
-                return self.reply(401, {})
-            if self.path == '/api/logout':
-                self.sessions.discard(self.token())
-                return self.reply(200, {}, cookie='safetox=; Max-Age=0')
             if self.path == '/api/simulation':
                 return self.reply(200, calculate(data))
             self.reply(404, {})

@@ -5,7 +5,7 @@
 | TAF2_Plan | Préparation du plan et classification des cellules | TAF2 - Editeur du plan.bat |
 | TAF3_Propagation | Simulation Python sur matrice 25 × 25 | TAF3 - Atelier de risque statique.bat |
 | TAF4_Evacuation | Carte de propagation et itinéraires de Dijkstra | TAF4 - Atelier evacuation.bat |
-| Interface_web | Application web avec compte de démonstration | Web - Application SafeTox sur plan OCP.bat |
+| Interface_web | Accès direct à la carte de simulation | Web - Application SafeTox sur plan OCP.bat |
 | Archives | Anciennes copies et archive ZIP | |
 
 Les applications utilisent le plan du TAF2 dans TAF2_Plan/plan_ocp/sorties. Pour corriger le plan partagé, utiliser le lanceur du TAF2.

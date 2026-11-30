@@ -5,7 +5,7 @@ image.src = '/plan.png';
 image.onload = () => { fitCanvas(); draw(); };
 let site, state, result, mode, revision = 0, timer, zoom;
 const defaults = {person:[60,70], source:[40,63], intensity:100, alpha:.08, weight:5, threshold:75,
-  temporal:false, walkSpeed:1, tau:15, stopEnabled:false, stopAt:45, departure:0, block:true, diagonal:true, unknown:true, heat:true, classes:false, compare:true};
+  temporal:true, walkSpeed:1, tau:15, stopEnabled:false, stopAt:45, departure:0, block:true, diagonal:true, unknown:true, heat:true, classes:false, compare:true};
 async function api(path, body) {
   const options = body === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
   const response = await fetch('/api/'+path, options);
@@ -32,19 +32,19 @@ function control(parent,key,title,range) {
   el(parent+'Controls').append(label);
 }
 control('source','intensity','Intensité I',[0,100,1]);
-control('source','alpha','Atténuation α',[0,.5,.01]);
+control('advanced','alpha','Atténuation α',[0,.5,.01]);
 control('route','weight','Poids du risque λ',[0,20,.5]);
 control('route','threshold','Seuil de blocage',[0,100,1]);
 for (const [key,title] of [['block','Bloquer R ≥ seuil'],['diagonal','Autoriser les diagonales'],['unknown','Zones indéterminées ×3']]) control('route',key,title);
 for (const [key,title] of [['heat','Carte de risque'],['classes','Classes du plan'],['compare','Comparer les trajets']]) control('display',key,title);
-control('time','walkSpeed','Vitesse de la personne (m/s)',[0.2,3,0.1]);
+control('time','walkSpeed','Vitesse de la personne (m/s)',[0.2,5,0.1]);
 control('time','tau','Constante de temps τ (s)',[1,120,1]);
 control('time','departure','Départ de la personne (s)',[0,120,1]);
 control('time','stopEnabled','Programmer un arrêt');
 control('time','stopAt','Arrêt de la fuite (s)',[1,120,1]);
 let frame, lastTime, simulated=0;
 function pausePlayback(){
-  cancelAnimationFrame(frame); frame=null; el('play').textContent='Lire';
+  cancelAnimationFrame(frame); frame=null; el('play').textContent='▶  Lire';
 }
 function showTime(){
   el('clock').value=simulated;
@@ -62,13 +62,16 @@ el('play').onclick=()=>{
   if(frame){pausePlayback();return;}
   if(!result)return;
   if(simulated>=Number(el('clock').max))simulated=state.departure;
-  lastTime=performance.now();el('play').textContent='Pause';frame=requestAnimationFrame(advance);
+  lastTime=performance.now();el('play').textContent='Ⅱ  Pause';frame=requestAnimationFrame(advance);
 };
 el('clock').oninput=()=>{pausePlayback();simulated=Number(el('clock').value);showTime();};
 el('temporal').onchange=()=>{state.temporal=el('temporal').checked;schedule();};
 function selectMode(value) {
   mode = value;
-  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===value));
+  document.querySelectorAll('[data-mode]').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === value);
+    b.setAttribute('aria-pressed', String(b.dataset.mode === value));
+  });
   el('hint').textContent = {person:'Cliquez sur le plan pour placer la personne.', source:'Cliquez sur le plan pour placer la fuite.',exits:'Cliquez sur une cellule pour ajouter ou retirer une sortie.'}[value];
 }
 function resize(value) {
@@ -86,7 +89,7 @@ function fitCanvas() {
 }
 new ResizeObserver(fitCanvas).observe(el('viewport'));
 function reset() {
-  state = {...structuredClone(defaults), exits:structuredClone(site.exits)};
+  state = {...structuredClone(defaults), exits:structuredClone(site.exits.slice(0, 1))};
   for (const key of Object.keys(defaults)) {
     const input = el(key);
     if (!input) continue;
@@ -97,23 +100,18 @@ function reset() {
 }
 async function openSite() {
   site = await api('site');
-  el('login').hidden=true; el('dashboard').hidden=false;
+  el('startupStatus').hidden=true; el('dashboard').hidden=false;
   el('scale').textContent = site.grid[0].length*site.cell+' m × '+site.grid.length*site.cell+' m · '+site.cell+' m/cellule';
   reset();
 }
-el('credentials').onsubmit = async e => {
-  e.preventDefault();
-  try { await api('login',{email:el('email').value,password:el('password').value}); await openSite(); el('password').value=''; }
-  catch(error){el('authStatus').textContent=error.message==='401'?'Adresse e-mail ou mot de passe incorrect.':'Connexion au serveur impossible.';}
-};
-el('demo').onclick=()=>{el('email').value='demo@safetox.ma'; el('password').value='SafeTox-demo'; el('credentials').requestSubmit();};
-el('reveal').onchange=e=>el('password').type=e.target.checked?'text':'password';
-el('logout').onclick=async()=>{await api('logout',{});location.reload();};
-openSite().catch(error=>{if(error.message!=='401')el('authStatus').textContent='Serveur indisponible.';});
+openSite().catch(() => {
+  el('startupStatus').hidden = false;
+  el('startupStatus').textContent = 'Impossible de charger le plan. Rechargez la page pour réessayer.';
+});
 function schedule() {
   pausePlayback();
   simulated=state.departure;
-  el('timeSettings').hidden=el('playback').hidden=!state.temporal;
+  el('stepTime').hidden=el('timeSettings').hidden=el('playback').hidden=!state.temporal;
   el('stepTime').textContent=(site.cell/state.walkSpeed).toLocaleString('fr-FR',{maximumFractionDigits:2})+' s par case de '+site.cell+' m';
   el('stopAt').disabled=!state.stopEnabled;
   el('diagonal').disabled=state.temporal;
@@ -138,7 +136,7 @@ function schedule() {
 const fmt = value => Math.round(value).toLocaleString('fr-FR');
 function renderResults() {
   el('results').replaceChildren();
-  for(const [title,route] of [['Trajet proposé',result.proposed],['Distance et terrain',result.baseline]]) {
+  for(const [title,route] of [['Trajet proposé',result.proposed],['Trajet hors critère de risque',result.baseline]]) {
     if(!route)continue;
     const box=document.createElement('section');box.className='card';
     const heading=document.createElement('h4');heading.textContent=title;box.append(heading);
@@ -156,6 +154,9 @@ function renderResults() {
 const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
 function draw(){
   if(!site||!state)return;
+  el('riskKey').hidden = !state.heat;
+  el('classKey').hidden = !state.classes;
+  el('referenceKey').hidden = !state.compare;
   const canvas=el('map'),rows=site.grid.length,cols=site.grid[0].length,k=14;
   canvas.width = image.naturalWidth || cols*k;
   canvas.height = image.naturalHeight || rows*k;
@@ -180,8 +181,8 @@ function draw(){
   line(result?.proposed,'white',[],9);line(result?.proposed,'#2059c3',[],6);line(result?.baseline,'#243643',[6,5],3);
   function pin([r,c],label,color){
     const x=(c+.5)*k,y=(r+.5)*k;ctx.fillStyle=color;ctx.strokeStyle='white';ctx.lineWidth=2;
-    ctx.beginPath();ctx.arc(x,y,10,0,2*Math.PI);ctx.fill();ctx.stroke();ctx.fillStyle='white';
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 12px sans-serif';ctx.fillText(label,x,y);
+    ctx.beginPath();ctx.arc(x,y,12,0,2*Math.PI);ctx.fill();ctx.stroke();ctx.fillStyle='white';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 14px sans-serif';ctx.fillText(label,x,y);
   }
   state.exits.forEach(p=>pin(p,'S','#804bb4'));pin(state.source,'F','#ce4345');pin(state.temporal && result?.proposed.chemin.length
     ? result.proposed.chemin[Math.min(result.proposed.chemin.length-1,Math.max(0,Math.floor((simulated-state.departure)*state.walkSpeed/site.cell)))]
@@ -198,7 +199,25 @@ el('map').onclick=e=>{
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>selectMode(b.dataset.mode));
 el('plus').onclick=()=>resize(zoom+.5);el('minus').onclick=()=>resize(zoom-.5);el('fit').onclick=()=>resize(1);
 el('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():el('mapPanel').requestFullscreen();
-el('info').onclick=()=>el('details').showModal();el('reset').onclick=reset;
+el('settings').onclick=()=>el('settingsDialog').showModal();
+const infoDialog = el('details');
+function isOutsideInfo(event) {
+  const {left, right, top, bottom} = infoDialog.getBoundingClientRect();
+  return event.target === infoDialog &&
+    (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom);
+}
+let infoPressedOutside = false;
+infoDialog.onpointerdown = event => { infoPressedOutside = isOutsideInfo(event); };
+infoDialog.onclick = event => {
+  if (infoPressedOutside && isOutsideInfo(event)) infoDialog.close();
+  infoPressedOutside = false;
+};
+el('info').onclick=()=>{
+  infoPressedOutside = false;
+  infoDialog.showModal();
+  infoDialog.scrollTop = 0;
+};
+el('reset').onclick=reset;
 function save(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }

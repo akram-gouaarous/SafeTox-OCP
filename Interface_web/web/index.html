@@ -1,26 +1,37 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SafeTox-OCP</title><link rel="stylesheet" href="/style.css">
-<main id="login">
-  <section class="intro">
-    <strong class="brand">SafeTox-OCP</strong>
-    <div class="welcome-copy">
-      <p class="context">Simulation de fuite d’ammoniac</p>
-      <h1>Visualiser le risque.<br>Préparer l’évacuation.</h1>
-      <p>Placez la source sur le plan de Jorf Lasfar et observez comment le risque modifie le trajet proposé.</p>
-    </div>
-    <figure><img src="/plan.png" alt="Vue du plan industriel utilisé dans la simulation"><figcaption>Jorf Lasfar · Secteur PMP</figcaption></figure>
-  </section>
-  <form id="credentials">
-    <h2>Connexion</h2><p>Accédez à votre espace de simulation.</p>
-    <label>Adresse e-mail<input id="email" type="email" required autocomplete="username" placeholder="nom@exemple.ma"></label>
-    <label>Mot de passe<input id="password" type="password" required autocomplete="current-password"></label>
-    <label><input id="reveal" type="checkbox"> Afficher le mot de passe</label>
-    <p id="authStatus" role="status"></p>
-    <button class="primary">Se connecter</button>
-    <button type="button" id="demo">Explorer la démonstration</button>
-  </form>
-</main>
-<main id="dashboard" hidden><header><strong>◈　SafeTox-OCP</strong><div class="site"><b>⌖　Jorf Lasfar — Secteur PMP</b><span id="scale"></span></div><details><summary>Compte démo</summary><button id="logout">Se déconnecter</button></details></header>
-<div class="layout"><aside><h3>Source simulée</h3><label><input type="checkbox" id="temporal"> Simulation temporelle</label><div id="timeSettings" hidden><div id="timeControls"></div><small><span id="stepTime"></span> · déplacements horizontaux ou verticaux.</small></div><div id="sourceControls"></div><h3>Calcul de l’itinéraire</h3><div id="routeControls"></div><h3>Affichage</h3><div id="displayControls"></div><div id="hint" role="status"></div><div class="legend"><b>Légende</b> <span>━ Trajet proposé</span> ┄ Distance et terrain <br> Risque croissant <i></i>　P · Personne　 F · Fuite　 S · Sortie</div></aside>
-<section id="mapPanel"><nav id="toolbar"><button data-mode="person">Personne</button><button data-mode="source">Source</button><button data-mode="exits">Sortie</button><button id="fit">Vue complète</button><button id="full" title="Carte plein écran">⛶</button><button id="plus" aria-label="Agrandir">+</button><button id="minus" aria-label="Réduire">−</button></nav><div id="viewport"><canvas id="map" aria-label="Plan interactif du site"></canvas></div></section>
-<aside><h3>Résultats</h3><div id="playback" hidden><label>Instant simulé <output id="now"></output><input type="range" id="clock" min="0" value="0"></label><button id="play">Lire</button> <select id="speed" aria-label="Vitesse de lecture"><option value="0.25">×0,25</option><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option><option value="16">×16</option><option value="32">×32</option><option value="64">×64</option><option value="128">×128</option></select></div><div id="results" aria-live="polite"></div><button id="json" class="primary">Exporter JSON</button><button id="png">Exporter la carte PNG</button></aside></div><footer><button id="info">Informations</button><span>Simulation pédagogique · Modèle simplifié, non validé pour une évacuation réelle.</span><button id="reset">Réinitialiser</button></footer></main>
-<dialog id="details"><h2>Simulation et évacuation</h2><p>Le risque simulé décroît avec la distance à la source selon R = I × exp(−αd), où d est exprimée en cellules. Le modèle est isotrope.</p><p>Dijkstra minimise un coût combinant distance, terrain et poids du risque. Le trajet de référence utilise la distance et le terrain. L’exposition cumulée additionne le risque pondéré par la distance parcourue.</p><form method="dialog"><button>Fermer</button></form></dialog><script src="/temporal.js"></script><script src="/ui.js"></script></html>
+<p id="startupStatus" role="status">Chargement du plan…</p>
+<main id="dashboard" hidden>
+<header><strong class="brand">SafeTox-OCP</strong><div class="site">Jorf Lasfar · Secteur PMP</div>
+<button class="header-icon" id="info" title="Informations" aria-label="Informations"><span aria-hidden="true">ⓘ</span></button><button class="header-icon" id="settings" title="Paramètres" aria-label="Paramètres"><span aria-hidden="true">⚙</span></button></header>
+<div class="layout"><aside><h3>Simulation</h3>
+<label><input type="checkbox" id="temporal"> Simulation temporelle</label>
+<div id="timeSettings" hidden><div id="timeControls"></div></div><div id="sourceControls"></div>
+<h3>Affichage</h3><div id="displayControls"></div></aside>
+<section id="mapPanel"><nav id="toolbar" aria-label="Outils de la carte">
+<button data-mode="person"><b class="pin person">P</b>Personne</button>
+<button data-mode="source"><b class="pin source">F</b>Source</button>
+<button data-mode="exits"><b class="pin exit">S</b>Sortie</button>
+<div class="view-tools"><button id="fit">Vue complète</button><button id="full" aria-label="Plein écran">⛶</button><button id="minus" aria-label="Réduire">−</button><button id="plus" aria-label="Agrandir">+</button></div></nav>
+<div id="hint" role="status"></div><div class="map-area"><div id="viewport"><canvas id="map" aria-label="Plan interactif du site"></canvas></div><small id="scale"></small></div>
+<div class="map-key" aria-label="Légende"><strong>Légende</strong><span><b class="pin person">P</b>Personne</span><span><b class="pin source">F</b>Fuite</span><span><b class="pin exit">S</b>Sortie</span>
+<span><i class="route-line"></i>Trajet proposé</span><span id="referenceKey"><i class="route-line reference"></i>Trajet hors critère de risque</span>
+<div id="riskKey"><b>Indice de risque</b><span><i style="--tone:transparent"></i>&lt; 10</span><span><i style="--tone:#9ccc77"></i>10–&lt;25</span><span><i style="--tone:#efd257"></i>25–&lt;50</span><span><i style="--tone:#ec912d"></i>50–&lt;75</span><span><i style="--tone:#de464a"></i>≥ 75</span></div>
+<div id="classKey"><b>Terrain</b><span><i style="--tone:#b99943"></i>Indéterminé</span><span><i style="--tone:#607d8b"></i>Voie</span><span><i style="--tone:#583855"></i>Obstacle</span><span><i style="--tone:#73ad50"></i>Espace libre</span><span><i style="--tone:#a643d2"></i>Sortie</span></div></div></section>
+<aside><h3>Résultats</h3><div id="playback" hidden><label>Instant simulé <output id="now"></output><input type="range" id="clock" min="0" value="0"></label><button id="play">Lire</button> <select id="speed" aria-label="Vitesse de lecture"><option value="0.25">×0,25</option><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option><option value="16">×16</option><option value="32">×32</option><option value="64">×64</option><option value="128">×128</option></select></div><div id="results" aria-live="polite"></div><button id="json" class="primary">Exporter JSON</button><button id="png">Exporter la carte PNG</button></aside></div></main>
+<dialog id="settingsDialog"><h2>Paramètres</h2><h3>Propagation</h3><div id="advancedControls"></div><small id="stepTime"></small>
+<h3>Calcul de l’itinéraire</h3><div id="routeControls"></div>
+<div class="dialog-actions"><button id="reset">Réinitialiser</button><form method="dialog"><button class="primary">Fermer</button></form></div></dialog>
+<dialog id="details" aria-labelledby="infoTitle">
+<h2 id="infoTitle" tabindex="-1" autofocus>Comprendre la simulation SafeTox</h2>
+<h3>Indice de risque</h3>
+<p>La couleur de chaque case indique le risque simulé R à l’instant affiché. R est un indice sans unité, gradué de 0 à 100. Une valeur de 75 correspond à 75 points sur cette échelle. Le risque maximal d’un trajet est la valeur la plus élevée rencontrée en chemin.</p>
+<h3>Modèle de propagation</h3>
+<p>En mode statique, R₀(d) = I × exp(−a × d). I est l’intensité à la source, d la distance en cases de 5 m et a le coefficient d’atténuation par case. À distance égale, le modèle donne le même risque dans toutes les directions.</p>
+<p>Pendant la fuite, R(d,t) = R₀(d) × [1 − exp(−t/τ)]. Le temps t et la constante τ sont exprimés en secondes. Après une durée τ, le risque atteint environ 63 % de sa valeur statique. Si la fuite s’arrête à l’instant T, le risque décroît ensuite selon R(d,t) = R(d,T) × exp(−(t−T)/τ).</p>
+<h3>Exposition cumulée sur le trajet</h3>
+<p>En mode temporel, l’exposition additionne le risque rencontré pendant la marche, pondéré par le temps passé. Elle s’exprime en points de risque × secondes (R·s). Par exemple, marcher 10 s à un indice constant de 20 donne 200 R·s.</p>
+<p>En mode statique, le calcul pondère le risque par la distance parcourue. L’unité affichée est le point de risque × mètre (R·m).</p>
+<h3>Comparer les trajets</h3>
+<p>Le trajet proposé tient compte du terrain et de l’exposition simulée. Le trajet hors critère de risque utilise la distance et le terrain pour choisir son parcours. Son exposition est ensuite calculée pour permettre la comparaison.</p>
+<form method="dialog"><button>Fermer</button></form>
+</dialog><script src="/temporal.js"></script><script src="/ui.js"></script></html>

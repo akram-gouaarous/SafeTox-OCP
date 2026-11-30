@@ -8,7 +8,7 @@ Python 3.10 ou plus récent, avec Pillow et numpy :
     python classifier_plan.py
     python classifier_plan.py --edit
 
-Sous Windows, double-cliquer sur Corriger le plan.bat après installation des dépendances. Le traitement est local et fonctionne sans Internet une fois les dépendances installées.
+Sous Windows, après installation des dépendances, double-cliquer sur `TAF2 - Editeur du plan.bat` à la racine du projet. Le traitement est local et fonctionne sans Internet une fois les dépendances installées.
 
 Le script utilise par défaut l'image fournie, située à côté de lui. Les chemins ne dépendent pas du dossier depuis lequel il est lancé. Exemple avec un autre fichier :
 

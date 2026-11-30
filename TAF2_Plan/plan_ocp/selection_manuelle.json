@@ -1,0 +1,685 @@
+{
+  "reference_size": [
+    1162,
+    869
+  ],
+  "crop_pixels": [
+    14,
+    143,
+    1176,
+    1012
+  ],
+  "method": "Tracé manuel indicatif à partir de l’illustration ; aucune vérification terrain.",
+  "note": "Les blocs de procédé incluent leurs cours internes. Les régions non sélectionnées restent indéterminées.",
+  "shapes": [
+    {
+      "type": "ring",
+      "xy": [
+        5,
+        7,
+        1155,
+        860
+      ],
+      "radius": 35,
+      "width": 20,
+      "class": 1
+    },
+    {
+      "type": "line",
+      "xy": [
+        [
+          18,
+          232
+        ],
+        [
+          1145,
+          232
+        ]
+      ],
+      "width": 20,
+      "class": 1
+    },
+    {
+      "type": "line",
+      "xy": [
+        [
+          290,
+          18
+        ],
+        [
+          290,
+          75
+        ],
+        [
+          277,
+          110
+        ],
+        [
+          277,
+          590
+        ]
+      ],
+      "width": 20,
+      "class": 1
+    },
+    {
+      "type": "line",
+      "xy": [
+        [
+          18,
+          592
+        ],
+        [
+          500,
+          592
+        ],
+        [
+          525,
+          605
+        ],
+        [
+          735,
+          605
+        ]
+      ],
+      "width": 18,
+      "class": 1
+    },
+    {
+      "type": "line",
+      "xy": [
+        [
+          510,
+          630
+        ],
+        [
+          1145,
+          630
+        ]
+      ],
+      "width": 20,
+      "class": 1
+    },
+    {
+      "type": "line",
+      "xy": [
+        [
+          530,
+          238
+        ],
+        [
+          530,
+          600
+        ]
+      ],
+      "width": 18,
+      "class": 1
+    },
+    {
+      "type": "line",
+      "xy": [
+        [
+          870,
+          238
+        ],
+        [
+          870,
+          425
+        ],
+        [
+          858,
+          450
+        ],
+        [
+          740,
+          450
+        ],
+        [
+          720,
+          472
+        ],
+        [
+          720,
+          600
+        ]
+      ],
+      "width": 18,
+      "class": 1
+    },
+    {
+      "type": "line",
+      "xy": [
+        [
+          500,
+          605
+        ],
+        [
+          500,
+          850
+        ]
+      ],
+      "width": 18,
+      "class": 1
+    },
+    {
+      "type": "line",
+      "xy": [
+        [
+          744,
+          635
+        ],
+        [
+          744,
+          850
+        ]
+      ],
+      "width": 16,
+      "class": 1
+    },
+    {
+      "type": "line",
+      "xy": [
+        [
+          140,
+          600
+        ],
+        [
+          140,
+          850
+        ]
+      ],
+      "width": 16,
+      "class": 1
+    },
+    {
+      "type": "line",
+      "xy": [
+        [
+          650,
+          637
+        ],
+        [
+          650,
+          850
+        ]
+      ],
+      "width": 12,
+      "class": 1
+    },
+    {
+      "type": "ring",
+      "xy": [
+        359,
+        66,
+        539,
+        222
+      ],
+      "radius": 25,
+      "width": 16,
+      "class": 1
+    },
+    {
+      "type": "ring",
+      "xy": [
+        876,
+        66,
+        983,
+        221
+      ],
+      "radius": 20,
+      "width": 14,
+      "class": 1
+    },
+    {
+      "type": "rect",
+      "xy": [
+        32,
+        76,
+        108,
+        161
+      ],
+      "name": "Bâtiment nord-ouest",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        122,
+        77,
+        155,
+        154
+      ],
+      "name": "Équipement nord-ouest",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        177,
+        61,
+        237,
+        99
+      ],
+      "name": "Unité nord-ouest 1",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        180,
+        105,
+        237,
+        147
+      ],
+      "name": "Unité nord-ouest 2",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        178,
+        152,
+        242,
+        170
+      ],
+      "name": "Local nord-ouest",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        35,
+        173,
+        146,
+        195
+      ],
+      "name": "Équipements nord-ouest",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        389,
+        91,
+        426,
+        165
+      ],
+      "name": "Bâtiment nord 1",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        431,
+        88,
+        469,
+        167
+      ],
+      "name": "Bâtiment nord 2",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        475,
+        86,
+        514,
+        172
+      ],
+      "name": "Bâtiment nord 3",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        389,
+        177,
+        450,
+        198
+      ],
+      "name": "Local nord",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        485,
+        176,
+        503,
+        207
+      ],
+      "name": "Équipement nord",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        545,
+        33,
+        752,
+        54
+      ],
+      "name": "Bâtiment long nord",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        576,
+        63,
+        766,
+        187
+      ],
+      "name": "Grand bâtiment",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        567,
+        192,
+        756,
+        213
+      ],
+      "name": "Équipements bâtiment",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        793,
+        60,
+        835,
+        208
+      ],
+      "name": "Bâtiment nord-est",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        841,
+        122,
+        867,
+        164
+      ],
+      "name": "Local nord-est",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        891,
+        82,
+        957,
+        114
+      ],
+      "name": "Bâtiment est 1",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        891,
+        168,
+        957,
+        199
+      ],
+      "name": "Bâtiment est 2",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        33,
+        254,
+        253,
+        566
+      ],
+      "name": "Bloc procédé ouest",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        300,
+        249,
+        511,
+        411
+      ],
+      "name": "Bloc procédé central nord",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        300,
+        435,
+        511,
+        570
+      ],
+      "name": "Bloc procédé central sud",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        553,
+        250,
+        703,
+        577
+      ],
+      "name": "Bloc procédé centre-est",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        733,
+        248,
+        852,
+        431
+      ],
+      "name": "Bloc procédé est",
+      "class": 2
+    },
+    {
+      "type": "ellipse",
+      "xy": [
+        929,
+        269,
+        1033,
+        373
+      ],
+      "name": "Cuve nord",
+      "class": 2
+    },
+    {
+      "type": "ellipse",
+      "xy": [
+        931,
+        376,
+        1035,
+        482
+      ],
+      "name": "Cuve médiane",
+      "class": 2
+    },
+    {
+      "type": "ellipse",
+      "xy": [
+        788,
+        494,
+        885,
+        597
+      ],
+      "name": "Cuve sud-ouest",
+      "class": 2
+    },
+    {
+      "type": "ellipse",
+      "xy": [
+        916,
+        495,
+        1019,
+        598
+      ],
+      "name": "Cuve sud-est",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        252,
+        631,
+        448,
+        829
+      ],
+      "name": "Bassin non traversable",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        68,
+        645,
+        95,
+        748
+      ],
+      "name": "Bâtiment sud-ouest",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        185,
+        628,
+        229,
+        652
+      ],
+      "name": "Local sud-ouest 1",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        187,
+        657,
+        210,
+        798
+      ],
+      "name": "Bâtiments sud-ouest 2",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        173,
+        802,
+        230,
+        825
+      ],
+      "name": "Local sud-ouest 3",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        515,
+        652,
+        628,
+        702
+      ],
+      "name": "Bâtiments formation nord",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        667,
+        658,
+        719,
+        690
+      ],
+      "name": "Bâtiment sud 1",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        667,
+        703,
+        719,
+        737
+      ],
+      "name": "Bâtiment sud 2",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        775,
+        657,
+        800,
+        712
+      ],
+      "name": "Bâtiment sud-est 1",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        826,
+        657,
+        853,
+        707
+      ],
+      "name": "Bâtiments sud-est 2",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        776,
+        739,
+        800,
+        766
+      ],
+      "name": "Local sud-est 3",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        777,
+        793,
+        805,
+        825
+      ],
+      "name": "Local sud-est 4",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        819,
+        791,
+        860,
+        826
+      ],
+      "name": "Bâtiment sud-est 5",
+      "class": 2
+    },
+    {
+      "type": "rect",
+      "xy": [
+        918,
+        657,
+        1037,
+        708
+      ],
+      "name": "Équipements sud-est",
+      "class": 2
+    }
+  ]
+}

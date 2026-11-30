@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+/Archives/
+/SafeTox-OCP_TAF4/
+/Publier-SafeTox-sur-GitHub.cmd

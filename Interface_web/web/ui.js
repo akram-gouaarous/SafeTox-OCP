@@ -1,0 +1,207 @@
+'use strict';
+const el = id => document.getElementById(id);
+const image = new Image();
+image.src = '/plan.png';
+image.onload = () => { fitCanvas(); draw(); };
+let site, state, result, mode, revision = 0, timer, zoom;
+const defaults = {person:[60,70], source:[40,63], intensity:100, alpha:.08, weight:5, threshold:75,
+  temporal:false, walkSpeed:1, tau:15, stopEnabled:false, stopAt:45, departure:0, block:true, diagonal:true, unknown:true, heat:true, classes:false, compare:true};
+async function api(path, body) {
+  const options = body === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+  const response = await fetch('/api/'+path, options);
+  if (!response.ok) throw new Error(String(response.status));
+  return response.json();
+}
+function control(parent,key,title,range) {
+  const label = document.createElement('label');
+  label.className = 'setting';
+  const input = document.createElement('input');
+  input.id = key;
+  input.type = range ? 'range' : 'checkbox';
+  if (range) {
+    [input.min,input.max,input.step] = range;
+    const output = document.createElement('output');
+    output.id = key+'Value';
+    label.append(title,output,input);
+  } else label.append(input,' '+title);
+  input.oninput = () => {
+    state[key] = range ? Number(input.value) : input.checked;
+    if (range) el(key+'Value').value = input.value;
+    if (['heat','classes'].includes(key)) draw(); else schedule();
+  };
+  el(parent+'Controls').append(label);
+}
+control('source','intensity','Intensité I',[0,100,1]);
+control('source','alpha','Atténuation α',[0,.5,.01]);
+control('route','weight','Poids du risque λ',[0,20,.5]);
+control('route','threshold','Seuil de blocage',[0,100,1]);
+for (const [key,title] of [['block','Bloquer R ≥ seuil'],['diagonal','Autoriser les diagonales'],['unknown','Zones indéterminées ×3']]) control('route',key,title);
+for (const [key,title] of [['heat','Carte de risque'],['classes','Classes du plan'],['compare','Comparer les trajets']]) control('display',key,title);
+control('time','walkSpeed','Vitesse de la personne (m/s)',[0.2,3,0.1]);
+control('time','tau','Constante de temps τ (s)',[1,120,1]);
+control('time','departure','Départ de la personne (s)',[0,120,1]);
+control('time','stopEnabled','Programmer un arrêt');
+control('time','stopAt','Arrêt de la fuite (s)',[1,120,1]);
+let frame, lastTime, simulated=0;
+function pausePlayback(){
+  cancelAnimationFrame(frame); frame=null; el('play').textContent='Lire';
+}
+function showTime(){
+  el('clock').value=simulated;
+  el('now').value=Math.floor(simulated)+' s';
+  draw();
+}
+function advance(stamp){
+  simulated=Math.min(Number(el('clock').max),simulated+(stamp-lastTime)*Number(el('speed').value)/1000);
+  lastTime=stamp;
+  showTime();
+  if(simulated>=Number(el('clock').max))pausePlayback();
+  else frame=requestAnimationFrame(advance);
+}
+el('play').onclick=()=>{
+  if(frame){pausePlayback();return;}
+  if(!result)return;
+  if(simulated>=Number(el('clock').max))simulated=state.departure;
+  lastTime=performance.now();el('play').textContent='Pause';frame=requestAnimationFrame(advance);
+};
+el('clock').oninput=()=>{pausePlayback();simulated=Number(el('clock').value);showTime();};
+el('temporal').onchange=()=>{state.temporal=el('temporal').checked;schedule();};
+function selectMode(value) {
+  mode = value;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===value));
+  el('hint').textContent = {person:'Cliquez sur le plan pour placer la personne.', source:'Cliquez sur le plan pour placer la fuite.',exits:'Cliquez sur une cellule pour ajouter ou retirer une sortie.'}[value];
+}
+function resize(value) {
+  zoom = Math.max(1,Math.min(4,value));
+  fitCanvas();
+  if (zoom === 1) el('viewport').scrollTo(0, 0);
+}
+function fitCanvas() {
+  if (!site || !zoom) return;
+  const viewport = el('viewport');
+  const ratio = image.naturalWidth ? image.naturalWidth / image.naturalHeight
+                                   : site.grid[0].length / site.grid.length;
+  const width = Math.min(viewport.clientWidth, viewport.clientHeight * ratio);
+  el('map').style.width = Math.floor(width * zoom) + 'px';
+}
+new ResizeObserver(fitCanvas).observe(el('viewport'));
+function reset() {
+  state = {...structuredClone(defaults), exits:structuredClone(site.exits)};
+  for (const key of Object.keys(defaults)) {
+    const input = el(key);
+    if (!input) continue;
+    if (input.type==='range') { input.value=state[key]; el(key+'Value').value=input.value; }
+    else input.checked=state[key];
+  }
+  selectMode('person'); resize(1); schedule();
+}
+async function openSite() {
+  site = await api('site');
+  el('login').hidden=true; el('dashboard').hidden=false;
+  el('scale').textContent = site.grid[0].length*site.cell+' m × '+site.grid.length*site.cell+' m · '+site.cell+' m/cellule';
+  reset();
+}
+el('credentials').onsubmit = async e => {
+  e.preventDefault();
+  try { await api('login',{email:el('email').value,password:el('password').value}); await openSite(); el('password').value=''; }
+  catch(error){el('authStatus').textContent=error.message==='401'?'Adresse e-mail ou mot de passe incorrect.':'Connexion au serveur impossible.';}
+};
+el('demo').onclick=()=>{el('email').value='demo@safetox.ma'; el('password').value='SafeTox-demo'; el('credentials').requestSubmit();};
+el('reveal').onchange=e=>el('password').type=e.target.checked?'text':'password';
+el('logout').onclick=async()=>{await api('logout',{});location.reload();};
+openSite().catch(error=>{if(error.message!=='401')el('authStatus').textContent='Serveur indisponible.';});
+function schedule() {
+  pausePlayback();
+  simulated=state.departure;
+  el('timeSettings').hidden=el('playback').hidden=!state.temporal;
+  el('stepTime').textContent=(site.cell/state.walkSpeed).toLocaleString('fr-FR',{maximumFractionDigits:2})+' s par case de '+site.cell+' m';
+  el('stopAt').disabled=!state.stopEnabled;
+  el('diagonal').disabled=state.temporal;
+  el('play').disabled=true;
+  const version = ++revision;
+  clearTimeout(timer); result=null; draw();
+  el('results').textContent='Calcul en cours…'; el('json').disabled=el('png').disabled=true;
+  timer=setTimeout(async()=>{
+    try {
+      const data=await api('simulation',state.temporal ? {...state,diagonal:false} : state);
+      if(version!==revision)return;
+      if(state.temporal){
+        Object.assign(data,temporalRoute(site,state,data.risk,data.baseline));
+        el('clock').max=Math.max(state.departure+1,state.departure+(data.proposed.duree||0),
+                                  (state.stopEnabled?state.stopAt:0)+5*state.tau);
+        el('play').disabled=false;
+      }
+      result=data; showTime(); renderResults(); el('json').disabled=el('png').disabled=false;
+    } catch {if(version===revision)el('results').textContent='Calcul indisponible. Réessayez ou rechargez la page.';}
+  },75);
+}
+const fmt = value => Math.round(value).toLocaleString('fr-FR');
+function renderResults() {
+  el('results').replaceChildren();
+  for(const [title,route] of [['Trajet proposé',result.proposed],['Distance et terrain',result.baseline]]) {
+    if(!route)continue;
+    const box=document.createElement('section');box.className='card';
+    const heading=document.createElement('h4');heading.textContent=title;box.append(heading);
+    if(route.chemin.length){
+      const list=document.createElement('dl');
+      for(const [label,value] of [...(state.temporal?[['Durée simulée',fmt(route.duree)+' s']]:[]),['Longueur',fmt(route.longueur_m)+' m'],['Risque maximal',fmt(route.risque_max)+'/100'],['Exposition cumulée',fmt(route.exposition)+(state.temporal?' R·s':' R·m')],['Sortie atteinte','S'+(state.exits.findIndex(p=>same(p,route.sortie))+1)]]) {
+        const term=document.createElement('dt'), detail=document.createElement('dd');
+        term.textContent=label;detail.textContent=value;list.append(term,detail);
+      }
+      box.append(list);
+    }else box.append(route.message || 'Aucun trajet accessible.');
+    el('results').append(box);
+  }
+}
+const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+function draw(){
+  if(!site||!state)return;
+  const canvas=el('map'),rows=site.grid.length,cols=site.grid[0].length,k=14;
+  canvas.width = image.naturalWidth || cols*k;
+  canvas.height = image.naturalHeight || rows*k;
+  const ctx=canvas.getContext('2d');
+  if(image.naturalWidth)ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  ctx.scale(canvas.width / (cols*k), canvas.height / (rows*k));
+  const factor = state.temporal ? amplitude(simulated,state) : 1;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    if(state.classes){ctx.fillStyle=['#b9994370','#607d8b70','#58385590','#73ad5070','#a643d290'][site.grid[r][c]];ctx.fillRect(c*k,r*k,k,k);}
+    if(state.heat&&result){
+      const v=result.risk[r][c]*factor;
+      if(v<10)continue;
+      ctx.fillStyle=v>=75?'#de464aac':v>=50?'#ec912d94':v>=25?'#efd25785':'#9ccc7744';
+      ctx.fillRect(c*k,r*k,k,k);
+    }
+  }
+  function line(route,color,dashes,width){
+    if(!route?.chemin.length)return;
+    ctx.beginPath();ctx.setLineDash(dashes);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin='round';
+    route.chemin.forEach(([r,c],i)=>ctx[i?'lineTo':'moveTo']((c+.5)*k,(r+.5)*k));ctx.stroke();ctx.setLineDash([]);
+  }
+  line(result?.proposed,'white',[],9);line(result?.proposed,'#2059c3',[],6);line(result?.baseline,'#243643',[6,5],3);
+  function pin([r,c],label,color){
+    const x=(c+.5)*k,y=(r+.5)*k;ctx.fillStyle=color;ctx.strokeStyle='white';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(x,y,10,0,2*Math.PI);ctx.fill();ctx.stroke();ctx.fillStyle='white';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 12px sans-serif';ctx.fillText(label,x,y);
+  }
+  state.exits.forEach(p=>pin(p,'S','#804bb4'));pin(state.source,'F','#ce4345');pin(state.temporal && result?.proposed.chemin.length
+    ? result.proposed.chemin[Math.min(result.proposed.chemin.length-1,Math.max(0,Math.floor((simulated-state.departure)*state.walkSpeed/site.cell)))]
+    : state.person,'P','#197f69');
+}
+el('map').onclick=e=>{
+  const box=e.currentTarget.getBoundingClientRect();
+  const p=[Math.floor((e.clientY-box.top)/box.height*site.grid.length),Math.floor((e.clientX-box.left)/box.width*site.grid[0].length)];
+  if(mode!=='source'&&site.grid[p[0]][p[1]]===2){el('hint').textContent='Obstacle : choisissez une cellule accessible.';return;}
+  if(mode==='exits'){const i=state.exits.findIndex(x=>same(x,p));if(i<0)state.exits.push(p);else state.exits.splice(i,1);}
+  else state[mode]=p;
+  selectMode(mode);schedule();
+};
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>selectMode(b.dataset.mode));
+el('plus').onclick=()=>resize(zoom+.5);el('minus').onclick=()=>resize(zoom-.5);el('fit').onclick=()=>resize(1);
+el('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():el('mapPanel').requestFullscreen();
+el('info').onclick=()=>el('details').showModal();el('reset').onclick=reset;
+function save(blob,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+el('png').onclick=()=>el('map').toBlob(blob=>save(blob,'SafeTox-carte.png'));
+el('json').onclick=()=>save(new Blob([JSON.stringify({parametres:state,instant_s:state.temporal?simulated:undefined,cellule_m:site.cell,resultats:result},null,2)],{type:'application/json'}),'SafeTox-simulation.json');
+

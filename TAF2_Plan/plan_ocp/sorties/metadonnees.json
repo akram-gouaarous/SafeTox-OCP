@@ -1,0 +1,54 @@
+{
+  "crop_pixels_exclusif": [
+    14,
+    143,
+    1176,
+    1012
+  ],
+  "site_m": [
+    400,
+    350
+  ],
+  "cellule_m": 5,
+  "colonnes": 80,
+  "lignes": 70,
+  "origine": "coin supérieur gauche ; x vers droite, y vers bas",
+  "classes": {
+    "0": "indetermine",
+    "1": "voie",
+    "2": "obstacle",
+    "3": "espace_libre",
+    "4": "sortie"
+  },
+  "effectifs": {
+    "indetermine": 2040,
+    "voie": 1095,
+    "obstacle": 2463,
+    "espace_libre": 0,
+    "sortie": 2
+  },
+  "hypothese": "Le rectangle recadré correspond à 400 x 350 m ; aucune validation topographique.",
+  "seuils": {
+    "obstacle_min": 0.15,
+    "voie_min": 0.55,
+    "libre_min": 0.6,
+    "obstacle_max_voie_libre": 0.05
+  },
+  "sorties_matrice": {
+    "code": 4,
+    "cellules_ligne_colonne": [
+      [
+        0,
+        19
+      ],
+      [
+        0,
+        20
+      ]
+    ],
+    "statut": "Position proposée au passage nord visible ; à valider sur site. Aucun symbole ajouté au plan."
+  },
+  "masques": "Les polygones modifient les masques pixels ; les corrections de cellules modifient uniquement la matrice.",
+  "mode": "Sélection géométrique manuelle si selection_manuelle.json est présent ; sinon couleurs",
+  "validation": "Classification indicative à contrôler avant usage ; aucune garantie de traversabilité."
+}

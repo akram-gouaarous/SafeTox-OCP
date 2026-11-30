@@ -1,0 +1,26 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SafeTox-OCP</title><link rel="stylesheet" href="/style.css">
+<main id="login">
+  <section class="intro">
+    <strong class="brand">SafeTox-OCP</strong>
+    <div class="welcome-copy">
+      <p class="context">Simulation de fuite d’ammoniac</p>
+      <h1>Visualiser le risque.<br>Préparer l’évacuation.</h1>
+      <p>Placez la source sur le plan de Jorf Lasfar et observez comment le risque modifie le trajet proposé.</p>
+    </div>
+    <figure><img src="/plan.png" alt="Vue du plan industriel utilisé dans la simulation"><figcaption>Jorf Lasfar · Secteur PMP</figcaption></figure>
+  </section>
+  <form id="credentials">
+    <h2>Connexion</h2><p>Accédez à votre espace de simulation.</p>
+    <label>Adresse e-mail<input id="email" type="email" required autocomplete="username" placeholder="nom@exemple.ma"></label>
+    <label>Mot de passe<input id="password" type="password" required autocomplete="current-password"></label>
+    <label><input id="reveal" type="checkbox"> Afficher le mot de passe</label>
+    <p id="authStatus" role="status"></p>
+    <button class="primary">Se connecter</button>
+    <button type="button" id="demo">Explorer la démonstration</button>
+  </form>
+</main>
+<main id="dashboard" hidden><header><strong>◈　SafeTox-OCP</strong><div class="site"><b>⌖　Jorf Lasfar — Secteur PMP</b><span id="scale"></span></div><details><summary>Compte démo</summary><button id="logout">Se déconnecter</button></details></header>
+<div class="layout"><aside><h3>Source simulée</h3><label><input type="checkbox" id="temporal"> Simulation temporelle</label><div id="timeSettings" hidden><div id="timeControls"></div><small><span id="stepTime"></span> · déplacements horizontaux ou verticaux.</small></div><div id="sourceControls"></div><h3>Calcul de l’itinéraire</h3><div id="routeControls"></div><h3>Affichage</h3><div id="displayControls"></div><div id="hint" role="status"></div><div class="legend"><b>Légende</b> <span>━ Trajet proposé</span> ┄ Distance et terrain <br> Risque croissant <i></i>　P · Personne　 F · Fuite　 S · Sortie</div></aside>
+<section id="mapPanel"><nav id="toolbar"><button data-mode="person">Personne</button><button data-mode="source">Source</button><button data-mode="exits">Sortie</button><button id="fit">Vue complète</button><button id="full" title="Carte plein écran">⛶</button><button id="plus" aria-label="Agrandir">+</button><button id="minus" aria-label="Réduire">−</button></nav><div id="viewport"><canvas id="map" aria-label="Plan interactif du site"></canvas></div></section>
+<aside><h3>Résultats</h3><div id="playback" hidden><label>Instant simulé <output id="now"></output><input type="range" id="clock" min="0" value="0"></label><button id="play">Lire</button> <select id="speed" aria-label="Vitesse de lecture"><option value="0.25">×0,25</option><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option><option value="16">×16</option><option value="32">×32</option><option value="64">×64</option><option value="128">×128</option></select></div><div id="results" aria-live="polite"></div><button id="json" class="primary">Exporter JSON</button><button id="png">Exporter la carte PNG</button></aside></div><footer><button id="info">Informations</button><span>Simulation pédagogique · Modèle simplifié, non validé pour une évacuation réelle.</span><button id="reset">Réinitialiser</button></footer></main>
+<dialog id="details"><h2>Simulation et évacuation</h2><p>Le risque simulé décroît avec la distance à la source selon R = I × exp(−αd), où d est exprimée en cellules. Le modèle est isotrope.</p><p>Dijkstra minimise un coût combinant distance, terrain et poids du risque. Le trajet de référence utilise la distance et le terrain. L’exposition cumulée additionne le risque pondéré par la distance parcourue.</p><form method="dialog"><button>Fermer</button></form></dialog><script src="/temporal.js"></script><script src="/ui.js"></script></html>

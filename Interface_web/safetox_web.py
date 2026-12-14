@@ -70,15 +70,22 @@ def calculate(data):
     terrain = ev.DEFAULT_TERRAIN.copy()
     if not data['unknown']:
         terrain[ev.INDETERMINE] = None
-    args = dict(grid=GRID, start=point(data['person']), exits=list(map(point, data['exits'])),
+    args = dict(grid=GRID, exits=list(map(point, data['exits'])),
                 risk=risk, terrain=terrain, diagonals=data['diagonal'])
-    def route(weight, threshold):
-        result = asdict(ev.dijkstra(**args, lam=weight, block_threshold=threshold))
+    def route(start, weight, threshold):
+        result = asdict(ev.dijkstra(**args, start=start, lam=weight, block_threshold=threshold))
         if not math.isfinite(result['cout']):
             result['cout'] = None
         return result
-    return dict(proposed=route(number('weight', 20), number('threshold', 100) if data['block'] else None),
-                baseline=route(0, None) if data['compare'] else None,
+    starts = list(map(point, data['people'])) if 'people' in data else [point(data['person'])]
+    if not starts or len(set(starts)) != len(starts):
+        raise ValueError
+    weight = number('weight', 20)
+    threshold = number('threshold', 100) if data['block'] else None
+    routes = [dict(proposed=route(start, weight, threshold),
+                   baseline=route(start, 0, None) if data['compare'] else None)
+              for start in starts]
+    return dict(**({'routes': routes} if 'people' in data else routes[0]),
                 buildingRisk=[sum(risk[r][c]*area for (r, c), area in weights.items())
                               / weights.total() for weights in FOOTPRINTS],
                 risk=[[round(value, 2) for value in row] for row in risk])

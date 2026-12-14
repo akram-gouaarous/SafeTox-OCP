@@ -4,8 +4,8 @@ const image = new Image();
 image.src = '/plan.png';
 image.onload = () => { fitCanvas(); draw(); };
 let site, state, result, mode, revision = 0, timer, zoom;
-const defaults = {person:[60,70], source:[40,63], intensity:100, alpha:.08, weight:5, threshold:75,
-  temporal:true, walkSpeed:1, tau:15, stopEnabled:false, stopAt:45, departure:0, block:true, diagonal:true, unknown:true, heat:true, classes:false, compare:true};
+const defaults = {people:[[60,70]], source:[40,63], intensity:100, alpha:.08, weight:5, threshold:75,
+  temporal:true, walkSpeeds:[1], tau:15, stopEnabled:false, stopAt:45, departure:0, block:true, diagonal:true, unknown:true, heat:true, classes:false, compare:true};
 async function api(path, body) {
   const options = body === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
   const response = await fetch('/api/'+path, options);
@@ -37,9 +37,12 @@ control('route','weight','Poids du risque λ',[0,20,.5]);
 control('route','threshold','Seuil de blocage',[0,100,1]);
 for (const [key,title] of [['block','Bloquer R ≥ seuil'],['diagonal','Autoriser les diagonales'],['unknown','Zones indéterminées ×3']]) control('route',key,title);
 for (const [key,title] of [['heat','Carte de risque'],['classes','Classes du plan'],['compare','Comparer les trajets']]) control('display',key,title);
-control('time','walkSpeed','Vitesse de la personne (m/s)',[0.2,5,0.1]);
+el('walkSpeed').oninput=()=>{
+  state.walkSpeeds[selected]=Number(el('walkSpeed').value);
+  schedule();
+};
 control('time','tau','Constante de temps τ (s)',[1,120,1]);
-control('time','departure','Départ de la personne (s)',[0,120,1]);
+control('time','departure','Départ commun (s)',[0,120,1]);
 control('time','stopEnabled','Programmer un arrêt');
 control('time','stopAt','Arrêt de la fuite (s)',[1,120,1]);
 let frame, lastTime, simulated=0;
@@ -66,13 +69,18 @@ el('play').onclick=()=>{
 };
 el('clock').oninput=()=>{pausePlayback();simulated=Number(el('clock').value);showTime();};
 el('temporal').onchange=()=>{state.temporal=el('temporal').checked;schedule();};
+let selected=0;
+const colors=['#2059c3','#ae4076','#007564','#964600','#6338af','#036782'];
+const colorFor=i=>colors[i] || `hsl(${i*137.5%360} 70% 34%)`;
 function selectMode(value) {
+  el('activePin').textContent='P'+(selected+1);
+  el('activePin').style.background=colorFor(selected);
   mode = value;
   document.querySelectorAll('[data-mode]').forEach(b => {
     b.classList.toggle('active', b.dataset.mode === value);
     b.setAttribute('aria-pressed', String(b.dataset.mode === value));
   });
-  el('hint').textContent = {person:'Cliquez sur le plan pour placer la personne.', source:'Cliquez sur le plan pour placer la fuite.',exits:'Cliquez sur une cellule pour ajouter ou retirer une sortie.'}[value];
+  el('hint').textContent = {person:`Cliquez sur le plan pour déplacer le départ de P${selected+1}.`, add:'Cliquez sur le plan pour ajouter une personne à chaque clic.', source:'Cliquez sur le plan pour placer la fuite.',exits:'Cliquez sur une cellule pour ajouter ou retirer une sortie.'}[value];
 }
 function resize(value) {
   zoom = Math.max(1,Math.min(4,value));
@@ -89,6 +97,7 @@ function fitCanvas() {
 }
 new ResizeObserver(fitCanvas).observe(el('viewport'));
 function reset() {
+  selected=0;
   state = {...structuredClone(defaults), exits:structuredClone(site.exits.slice(0, 1))};
   for (const key of Object.keys(defaults)) {
     const input = el(key);
@@ -112,21 +121,24 @@ function schedule() {
   pausePlayback();
   simulated=state.departure;
   el('stepTime').hidden=el('timeSettings').hidden=el('playback').hidden=!state.temporal;
-  el('stepTime').textContent=(site.cell/state.walkSpeed).toLocaleString('fr-FR',{maximumFractionDigits:2})+' s par case de '+site.cell+' m';
   el('stopAt').disabled=!state.stopEnabled;
   el('diagonal').disabled=state.temporal;
   el('play').disabled=true;
   const version = ++revision;
-  clearTimeout(timer); result=null; draw();
+  clearTimeout(timer); result=null; renderPeople(); draw();
   el('results').textContent='Calcul en cours…'; el('json').disabled=el('png').disabled=true;
   timer=setTimeout(async()=>{
     try {
       const data=await api('simulation',state.temporal ? {...state,diagonal:false} : state);
       if(version!==revision)return;
       if(state.temporal){
-        Object.assign(data,temporalRoute(site,state,data.risk,data.baseline));
-        el('clock').max=Math.max(state.departure+1,state.departure+(data.proposed.duree||0),
-                                  (state.stopEnabled?state.stopAt:0)+5*state.tau);
+        for(const [i,route] of data.routes.entries()){
+          const settings={...state,person:state.people[i],walkSpeed:state.walkSpeeds[i]};
+          data.routes[i]=temporalRoute(site,settings,data.risk,route.baseline);
+        }
+        const longest=Math.max(...data.routes.map(r=>r.proposed.duree||0));
+        el('clock').max=Math.ceil(Math.max(state.departure+1,state.departure+longest,
+                                  (state.stopEnabled?state.stopAt:0)+5*state.tau));
         el('play').disabled=false;
       }
       result=data; showTime(); renderResults(); el('json').disabled=el('png').disabled=false;
@@ -134,12 +146,51 @@ function schedule() {
   },75);
 }
 const fmt = value => Math.round(value).toLocaleString('fr-FR');
+function renderPeople(){
+  const speed=state.walkSpeeds[selected];
+  el('paceSetting').hidden=!state.temporal;
+  el('paceLabel').textContent='Vitesse P'+(selected+1);
+  el('walkSpeed').value=speed;
+  el('paceValue').value=speed.toFixed(1)+' m/s';
+  el('stepTime').textContent='P'+(selected+1)+' · '+(site.cell/speed).toLocaleString('fr-FR',{maximumFractionDigits:2})+' s par case de '+site.cell+' m';
+  const count=state.people.length;
+  const found=result?.routes.filter(r=>r.proposed.chemin.length).length;
+  el('summary').textContent=result ? `Trajets trouvés · ${found}/${count}` : `Personnes · ${count}`;
+  el('people').replaceChildren();
+  state.people.forEach((point,i)=>{
+    const button=document.createElement('button');
+    const route=result?.routes[i].proposed;
+    const metric=!route ? '' : !route.chemin.length ? 'Sans trajet' :
+      state.temporal ? fmt(route.duree)+' s' : fmt(route.longueur_m)+' m';
+    button.textContent='P'+(i+1)+(state.temporal?' · '+state.walkSpeeds[i].toFixed(1)+' m/s':'')+(metric?' · '+metric:'');
+    button.style.setProperty('--tone',colorFor(i));
+    button.setAttribute('aria-pressed',String(i===selected));
+    button.onclick=()=>{
+      selected=i;
+      selectMode('person');
+      if(result)renderResults();else renderPeople();
+      draw();
+    };
+    el('people').append(button);
+  });
+  el('removePerson').hidden=count===1;
+  el('removePerson').textContent='Retirer P'+(selected+1);
+}
+el('removePerson').onclick=()=>{
+  if(state.people.length===1)return;
+  state.people.splice(selected,1);
+  state.walkSpeeds.splice(selected,1);
+  selected=Math.min(selected,state.people.length-1);
+  selectMode('person');schedule();
+};
 function renderResults() {
+  renderPeople();
+  const current=result.routes[selected];
   el('results').replaceChildren();
-  for(const [title,route] of [['Trajet proposé',result.proposed],['Trajet hors critère de risque',result.baseline]]) {
+  for(const [title,route] of [['Trajet proposé',current.proposed],['Trajet hors critère de risque',current.baseline]]) {
     if(!route)continue;
     const box=document.createElement('section');box.className='card';
-    const heading=document.createElement('h4');heading.textContent=title;box.append(heading);
+    const heading=document.createElement('h4');heading.textContent='P'+(selected+1)+' · '+title;box.append(heading);
     if(route.chemin.length){
       const list=document.createElement('dl');
       for(const [label,value] of [...(state.temporal?[['Durée simulée',fmt(route.duree)+' s']]:[]),['Longueur',fmt(route.longueur_m)+' m'],['Risque maximal',fmt(route.risque_max)+'/100'],['Exposition cumulée',fmt(route.exposition)+(state.temporal?' R·s':' R·m')],['Sortie atteinte','S'+(state.exits.findIndex(p=>same(p,route.sortie))+1)]]) {
@@ -178,22 +229,50 @@ function draw(){
     ctx.beginPath();ctx.setLineDash(dashes);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin='round';
     route.chemin.forEach(([r,c],i)=>ctx[i?'lineTo':'moveTo']((c+.5)*k,(r+.5)*k));ctx.stroke();ctx.setLineDash([]);
   }
-  line(result?.proposed,'white',[],9);line(result?.proposed,'#2059c3',[],6);line(result?.baseline,'#243643',[6,5],3);
+  const order=state.people.map((_,i)=>i).filter(i=>i!==selected);
+  order.push(selected);
+  for(const i of order){
+    const route=result?.routes[i].proposed;
+    line(route,'white',[],i===selected?9:7);
+    line(route,colorFor(i),[],i===selected?6:4);
+  }
+  line(result?.routes[selected].baseline,'#243643',[6,5],3);
   function pin([r,c],label,color){
     const x=(c+.5)*k,y=(r+.5)*k;ctx.fillStyle=color;ctx.strokeStyle='white';ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(x,y,12,0,2*Math.PI);ctx.fill();ctx.stroke();ctx.fillStyle='white';
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 14px sans-serif';ctx.fillText(label,x,y);
   }
-  state.exits.forEach(p=>pin(p,'S','#804bb4'));pin(state.source,'F','#ce4345');pin(state.temporal && result?.proposed.chemin.length
-    ? result.proposed.chemin[Math.min(result.proposed.chemin.length-1,Math.max(0,Math.floor((simulated-state.departure)*state.walkSpeed/site.cell)))]
-    : state.person,'P','#197f69');
+  state.exits.forEach(p=>pin(p,'S','#804bb4'));pin(state.source,'F','#ce4345');
+  const groups=new Map();
+  for(const i of order){
+    const step=Math.max(0,Math.floor((simulated-state.departure)*state.walkSpeeds[i]/site.cell+1e-9));
+    const path=result?.routes[i].proposed.chemin;
+    const pos=state.temporal && path?.length ? path[Math.min(step,path.length-1)] : state.people[i];
+    const key=pos.join(',');
+    if(!groups.has(key))groups.set(key,{pos,ids:[]});
+    groups.get(key).ids.push(i);
+  }
+  for(const {pos,ids} of groups.values()){
+    const i=ids.at(-1);
+    pin(pos,ids.length>1 ? '×'+ids.length : 'P'+(i+1),colorFor(i));
+  }
 }
 el('map').onclick=e=>{
   const box=e.currentTarget.getBoundingClientRect();
   const p=[Math.floor((e.clientY-box.top)/box.height*site.grid.length),Math.floor((e.clientX-box.left)/box.width*site.grid[0].length)];
   if(mode!=='source'&&site.grid[p[0]][p[1]]===2){el('hint').textContent='Obstacle : choisissez une cellule accessible.';return;}
   if(mode==='exits'){const i=state.exits.findIndex(x=>same(x,p));if(i<0)state.exits.push(p);else state.exits.splice(i,1);}
-  else state[mode]=p;
+  else if(mode==='source')state.source=p;
+  else {
+    if(state.people.some((x,i)=>(mode==='add'||i!==selected)&&same(x,p))){
+      el('hint').textContent='Départ déjà occupé. Choisissez une autre cellule.';return;
+    }
+    if(mode==='add'){
+      selected=state.people.push(p)-1;
+      state.walkSpeeds.push(defaults.walkSpeeds[0]);
+    }
+    else state.people[selected]=p;
+  }
   selectMode(mode);schedule();
 };
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>selectMode(b.dataset.mode));

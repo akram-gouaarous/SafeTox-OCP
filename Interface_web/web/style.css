@@ -95,3 +95,9 @@ dialog::backdrop {background:#10354866}
 #details {width:min(540px, 94vw);max-height:85dvh;overflow:auto;line-height:1.5}
 #details h3 {margin:1em 0 .25em}
 #details p {margin:.25em 0 .65em}
+#group {margin:12px 0 6px;font-size:.84rem}
+#people {display:flex;flex-wrap:wrap;gap:5px;margin:6px 0;max-height:24vh;overflow:auto}
+#people button {border-left:5px solid var(--tone);padding:5px 7px;font-size:.8rem}
+#people button[aria-pressed=true] {background:var(--tone);color:white;border-color:var(--tone);font-weight:600}
+#removePerson {padding:4px 8px;color:#953442;font-size:.8rem}
+#activePin {width:auto;min-width:1.55rem;padding:0 3px}

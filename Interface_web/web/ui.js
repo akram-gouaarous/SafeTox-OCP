@@ -238,9 +238,12 @@ function draw(){
   }
   line(result?.routes[selected].baseline,'#243643',[6,5],3);
   function pin([r,c],label,color){
-    const x=(c+.5)*k,y=(r+.5)*k;ctx.fillStyle=color;ctx.strokeStyle='white';ctx.lineWidth=2;
-    ctx.beginPath();ctx.arc(x,y,12,0,2*Math.PI);ctx.fill();ctx.stroke();ctx.fillStyle='white';
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 14px sans-serif';ctx.fillText(label,x,y);
+    const radius=18, margin=radius+2;
+    const x=Math.max(margin,Math.min(cols*k-margin,(c+.5)*k));
+    const y=Math.max(margin,Math.min(rows*k-margin,(r+.5)*k));
+    ctx.fillStyle=color;ctx.strokeStyle='white';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(x,y,radius,0,2*Math.PI);ctx.fill();ctx.stroke();ctx.fillStyle='white';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 21px sans-serif';ctx.fillText(label,x,y,30);
   }
   state.exits.forEach(p=>pin(p,'S','#804bb4'));pin(state.source,'F','#ce4345');
   const groups=new Map();

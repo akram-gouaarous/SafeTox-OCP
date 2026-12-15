@@ -4,7 +4,7 @@ const image = new Image();
 image.src = '/plan.png';
 image.onload = () => { fitCanvas(); draw(); };
 let site, state, result, mode, revision = 0, timer, zoom;
-const defaults = {people:[[60,70]], source:[40,63], intensity:100, alpha:.08, weight:5, threshold:75,
+const defaults = {people:[[60,70]], leaks:[{source:[40,63],intensity:100}], alpha:.08, weight:5, threshold:75,
   temporal:true, walkSpeeds:[1], tau:15, stopEnabled:false, stopAt:45, departure:0, block:true, diagonal:true, unknown:true, heat:true, classes:false, compare:true};
 async function api(path, body) {
   const options = body === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
@@ -31,7 +31,37 @@ function control(parent,key,title,range) {
   };
   el(parent+'Controls').append(label);
 }
-control('source','intensity','Intensité I',[0,100,1]);
+let selectedLeak=0;
+function renderLeaks(){
+  const name='F'+(selectedLeak+1);
+  el('activeLeak').textContent=name;
+  el('leakLabel').textContent='Intensité de '+name;
+  el('intensity').value=el('intensityValue').value=state.leaks[selectedLeak].intensity;
+  el('removeLeak').hidden=state.leaks.length===1;
+  el('removeLeak').textContent='Retirer '+name;
+  el('leakList').replaceChildren();
+  state.leaks.forEach((leak,i)=>{
+    const button=document.createElement('button');
+    button.textContent='F'+(i+1);
+    button.title='Intensité '+leak.intensity+' · Case ['+leak.source.join(', ')+']';
+    button.setAttribute('aria-pressed',String(i===selectedLeak));
+    button.onclick=()=>{
+      selectedLeak=i;
+      renderLeaks();selectMode('source');draw();
+    };
+    el('leakList').append(button);
+  });
+}
+el('intensity').oninput=()=>{
+  state.leaks[selectedLeak].intensity=Number(el('intensity').value);
+  renderLeaks();schedule();
+};
+el('removeLeak').onclick=()=>{
+  if(state.leaks.length===1)return;
+  state.leaks.splice(selectedLeak,1);
+  selectedLeak=Math.min(selectedLeak,state.leaks.length-1);
+  renderLeaks();selectMode('source');schedule();
+};
 control('advanced','alpha','Atténuation α',[0,.5,.01]);
 control('route','weight','Poids du risque λ',[0,20,.5]);
 control('route','threshold','Seuil de blocage',[0,100,1]);
@@ -44,7 +74,7 @@ el('walkSpeed').oninput=()=>{
 control('time','tau','Constante de temps τ (s)',[1,120,1]);
 control('time','departure','Départ commun (s)',[0,120,1]);
 control('time','stopEnabled','Programmer un arrêt');
-control('time','stopAt','Arrêt de la fuite (s)',[1,120,1]);
+control('time','stopAt','Arrêt commun (s)',[1,120,1]);
 let frame, lastTime, simulated=0;
 function pausePlayback(){
   cancelAnimationFrame(frame); frame=null; el('play').textContent='▶  Lire';
@@ -80,7 +110,7 @@ function selectMode(value) {
     b.classList.toggle('active', b.dataset.mode === value);
     b.setAttribute('aria-pressed', String(b.dataset.mode === value));
   });
-  el('hint').textContent = {person:`Cliquez sur le plan pour déplacer le départ de P${selected+1}.`, add:'Cliquez sur le plan pour ajouter une personne à chaque clic.', source:'Cliquez sur le plan pour placer la fuite.',exits:'Cliquez sur une cellule pour ajouter ou retirer une sortie.'}[value];
+  el('hint').textContent = {person:`Cliquez sur le plan pour déplacer le départ de P${selected+1}.`, add:'Cliquez sur le plan pour ajouter une personne à chaque clic.', source:`Cliquez sur le plan pour déplacer F${selectedLeak+1}.`,addLeak:'Chaque clic sur le plan ajoute une fuite. Réglez son intensité dans Fuites.',exits:'Cliquez sur une cellule pour ajouter ou retirer une sortie.'}[value];
 }
 function resize(value) {
   zoom = Math.max(1,Math.min(4,value));
@@ -96,15 +126,30 @@ function fitCanvas() {
   el('map').style.width = Math.floor(width * zoom) + 'px';
 }
 new ResizeObserver(fitCanvas).observe(el('viewport'));
+function defaultExits(){
+  const exits=structuredClone(site.exits.slice(0,1));
+  // Choisir la voie la plus proche du coin, même si la bordure est indéterminée.
+  let nearest, distance=Infinity;
+  site.grid.forEach((row,r)=>row.forEach((cell,c)=>{
+    if(cell!==1 && cell!==4)return;
+    const d=(site.grid.length-1-r)**2+(row.length-1-c)**2;
+    if(d<distance && !exits.some(p=>same(p,[r,c]))){
+      nearest=[r,c];distance=d;
+    }
+  }));
+  if(nearest)exits.push(nearest);
+  return exits;
+}
 function reset() {
   selected=0;
-  state = {...structuredClone(defaults), exits:structuredClone(site.exits.slice(0, 1))};
+  state = {...structuredClone(defaults), exits:defaultExits()};
   for (const key of Object.keys(defaults)) {
     const input = el(key);
     if (!input) continue;
     if (input.type==='range') { input.value=state[key]; el(key+'Value').value=input.value; }
     else input.checked=state[key];
   }
+  selectedLeak=0;renderLeaks();
   selectMode('person'); resize(1); schedule();
 }
 async function openSite() {
@@ -146,9 +191,29 @@ function schedule() {
   },75);
 }
 const fmt = value => Math.round(value).toLocaleString('fr-FR');
+const durationFor=(route,i)=>state.temporal ? route.duree : route.longueur_m/state.walkSpeeds[i];
+function renderGroupMetrics(){
+  let count=0,totalTime=0,totalExposure=0,maxTime=0,maxExposure=0;
+  result?.routes.forEach(({proposed},i)=>{
+    if(!proposed.chemin.length)return;
+    const time=durationFor(proposed,i);
+    count++;
+    totalTime+=time; totalExposure+=proposed.exposition;
+    maxTime=Math.max(maxTime,time);
+    maxExposure=Math.max(maxExposure,proposed.exposition);
+  });
+  const unit=state.temporal?' R·s':' R·m';
+  const show=(id,value,suffix)=>{
+    el(id).textContent=count ? value.toLocaleString('fr-FR',{maximumFractionDigits:1})+suffix : '—';
+  };
+  show('maxTime',maxTime,' s');
+  show('avgTime',totalTime/count,' s');
+  show('maxExposure',maxExposure,unit);
+  show('avgExposure',totalExposure/count,unit);
+}
 function renderPeople(){
   const speed=state.walkSpeeds[selected];
-  el('paceSetting').hidden=!state.temporal;
+  renderGroupMetrics();
   el('paceLabel').textContent='Vitesse P'+(selected+1);
   el('walkSpeed').value=speed;
   el('paceValue').value=speed.toFixed(1)+' m/s';
@@ -193,7 +258,7 @@ function renderResults() {
     const heading=document.createElement('h4');heading.textContent='P'+(selected+1)+' · '+title;box.append(heading);
     if(route.chemin.length){
       const list=document.createElement('dl');
-      for(const [label,value] of [...(state.temporal?[['Durée simulée',fmt(route.duree)+' s']]:[]),['Longueur',fmt(route.longueur_m)+' m'],['Risque maximal',fmt(route.risque_max)+'/100'],['Exposition cumulée',fmt(route.exposition)+(state.temporal?' R·s':' R·m')],['Sortie atteinte','S'+(state.exits.findIndex(p=>same(p,route.sortie))+1)]]) {
+      for(const [label,value] of [[state.temporal?'Durée simulée':'Durée estimée',fmt(durationFor(route,selected))+' s'],['Longueur',fmt(route.longueur_m)+' m'],['Risque maximal',fmt(route.risque_max)+'/100'],['Exposition cumulée',fmt(route.exposition)+(state.temporal?' R·s':' R·m')],['Sortie atteinte','S'+(state.exits.findIndex(p=>same(p,route.sortie))+1)]]) {
         const term=document.createElement('dt'), detail=document.createElement('dd');
         term.textContent=label;detail.textContent=value;list.append(term,detail);
       }
@@ -245,7 +310,11 @@ function draw(){
     ctx.beginPath();ctx.arc(x,y,radius,0,2*Math.PI);ctx.fill();ctx.stroke();ctx.fillStyle='white';
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 21px sans-serif';ctx.fillText(label,x,y,30);
   }
-  state.exits.forEach(p=>pin(p,'S','#804bb4'));pin(state.source,'F','#ce4345');
+  state.exits.forEach(p=>pin(p,'S','#804bb4'));
+  state.leaks.forEach((leak,i)=>{
+    if(i!==selectedLeak)pin(leak.source,'F'+(i+1),'#ce4345');
+  });
+  pin(state.leaks[selectedLeak].source,'F'+(selectedLeak+1),'#a82030');
   const groups=new Map();
   for(const i of order){
     const step=Math.max(0,Math.floor((simulated-state.departure)*state.walkSpeeds[i]/site.cell+1e-9));
@@ -263,9 +332,18 @@ function draw(){
 el('map').onclick=e=>{
   const box=e.currentTarget.getBoundingClientRect();
   const p=[Math.floor((e.clientY-box.top)/box.height*site.grid.length),Math.floor((e.clientX-box.left)/box.width*site.grid[0].length)];
-  if(mode!=='source'&&site.grid[p[0]][p[1]]===2){el('hint').textContent='Obstacle : choisissez une cellule accessible.';return;}
+  const placingLeak=mode==='source'||mode==='addLeak';
+  if(!placingLeak&&site.grid[p[0]][p[1]]===2){el('hint').textContent='Obstacle : choisissez une cellule accessible.';return;}
   if(mode==='exits'){const i=state.exits.findIndex(x=>same(x,p));if(i<0)state.exits.push(p);else state.exits.splice(i,1);}
-  else if(mode==='source')state.source=p;
+  else if(placingLeak){
+    if(state.leaks.some((leak,i)=>(mode==='addLeak'||i!==selectedLeak)&&same(leak.source,p))){
+      el('hint').textContent='Cette case contient déjà une fuite. Choisissez une autre case.';return;
+    }
+    if(mode==='addLeak'){
+      selectedLeak=state.leaks.push({source:p,intensity:defaults.leaks[0].intensity})-1;
+    }else state.leaks[selectedLeak].source=p;
+    renderLeaks();
+  }
   else {
     if(state.people.some((x,i)=>(mode==='add'||i!==selected)&&same(x,p))){
       el('hint').textContent='Départ déjà occupé. Choisissez une autre cellule.';return;

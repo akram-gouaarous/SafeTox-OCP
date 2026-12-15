@@ -96,8 +96,14 @@ dialog::backdrop {background:#10354866}
 #details h3 {margin:1em 0 .25em}
 #details p {margin:.25em 0 .65em}
 #group {margin:12px 0 6px;font-size:.84rem}
+#groupMetrics {margin:7px 0 10px;padding:9px;background:#edf6f4;color:#16494a;border-radius:7px;font-size:.8rem;align-items:baseline}
+#groupMetrics dd {white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 #people {display:flex;flex-wrap:wrap;gap:5px;margin:6px 0;max-height:24vh;overflow:auto}
 #people button {border-left:5px solid var(--tone);padding:5px 7px;font-size:.8rem}
 #people button[aria-pressed=true] {background:var(--tone);color:white;border-color:var(--tone);font-weight:600}
 #removePerson {padding:4px 8px;color:#953442;font-size:.8rem}
+#leakList {display:flex;flex-wrap:wrap;gap:5px;max-height:16vh;overflow:auto}
+#leakList button,#removeLeak {padding:5px 8px;font-size:.82rem;color:#99303a}
+#leakList button[aria-pressed=true] {background:#aa3640;color:white;border-color:#aa3640;font-weight:600}
+#activeLeak {width:auto;min-width:1.5rem;padding:0 3px;border-radius:1rem}
 #activePin {width:auto;min-width:1.55rem;padding:0 3px}

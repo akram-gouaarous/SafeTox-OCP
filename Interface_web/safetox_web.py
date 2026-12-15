@@ -65,8 +65,20 @@ def calculate(data):
             raise ValueError
         return value
 
-    source = ev.Source(*point(data['source']), number('intensity', 100), number('alpha', .5))
-    risk = ev.risk_grid(ROWS, COLS, source)
+    alpha = number('alpha', .5)
+    # Les anciennes simulations contiennent une seule source à la racine.
+    leaks = data.get('leaks', [data])
+    if not isinstance(leaks, list) or not 1 <= len(leaks) <= ROWS * COLS:
+        raise ValueError
+    sources = {}
+    for leak in leaks:
+        pos = point(leak['source'])
+        intensity = float(leak['intensity'])
+        if pos in sources or not 0 <= intensity <= 100:
+            raise ValueError
+        sources[pos] = ev.Source(*pos, intensity, alpha)
+    risk = [[min(100.0, sum(s.risk(r, c) for s in sources.values()))
+             for c in range(COLS)] for r in range(ROWS)]
     terrain = ev.DEFAULT_TERRAIN.copy()
     if not data['unknown']:
         terrain[ev.INDETERMINE] = None

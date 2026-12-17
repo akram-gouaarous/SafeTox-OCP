@@ -107,3 +107,19 @@ dialog::backdrop {background:#10354866}
 #leakList button[aria-pressed=true] {background:#aa3640;color:white;border-color:#aa3640;font-weight:600}
 #activeLeak {width:auto;min-width:1.5rem;padding:0 3px;border-radius:1rem}
 #activePin {width:auto;min-width:1.55rem;padding:0 3px}
+#blockToggle {border-top:1px solid #d7e0de;padding-top:10px;cursor:pointer;font-weight:600;color:#075869}
+.blocks #toolbar [data-mode],.blocks .map-key,.blocks .layout>aside:last-child,.blocks #settings {display:none!important}
+#blockList {display:grid;gap:4px}
+#blockList button {text-align:left;padding:6px 8px;font-size:.83rem}
+#blockList button[aria-pressed=true],#backToScenario {background:#00665c;color:#fff}
+#blockReport,#blockTools {font-size:.86rem;line-height:1.4}
+#blockReport .chosen {background:#e6f6f1;border-color:#00815d}
+#blockReport dl {margin-bottom:0;font-size:.8rem}
+#blockReport details {margin-top:12px}
+#blockReport .blockNote {padding:8px;background:#fff1dc;color:#753a12;border-radius:6px}
+#blockTitle {padding-left:6px;color:#075869}
+#blockLegend {padding:6px;font-size:.83rem;text-align:center}
+#blockLegend b {color:#ffcc42;-webkit-text-stroke:1px #142f44}
+#blockLegend strong {color:#075acd}
+#blockLegend span {color:#00815d}
+#blockLegend b,#blockLegend strong,#blockLegend span {font-size:1.15rem}

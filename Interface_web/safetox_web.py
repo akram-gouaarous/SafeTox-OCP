@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 from pathlib import Path
 from TAF4_Evacuation import evacuation as ev
+from Interface_web.block_plans import block_plans
 
 WEB_ROOT = Path(__file__).resolve().parent
 
@@ -48,6 +49,7 @@ ASSETS = {
     '/style.css': ('web/style.css', 'text/css'),
     '/temporal.js': ('web/temporal.js', 'application/javascript'),
     '/ui.js': ('web/ui.js', 'application/javascript'),
+    '/blocks.js': ('web/blocks.js', 'application/javascript'),
     '/plan.png': ('plan_ocp/sorties/plan_recadre.png', 'image/png'),
 }
 
@@ -116,6 +118,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path == '/api/blocks':
+            return self.reply(200, block_plans())
         if path == '/api/site':
             return self.reply(200, dict(grid=GRID, exits=ev.exits_of(GRID), cell=ev.CELL_M,
                                         buildings=BUILDINGS))

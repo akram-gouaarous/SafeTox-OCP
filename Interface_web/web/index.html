@@ -3,7 +3,7 @@
 <main id="dashboard" hidden>
 <header><strong class="brand">SafeTox-OCP</strong><div class="site">Jorf Lasfar · Secteur PMP</div>
 <button class="header-icon" id="info" title="Informations" aria-label="Informations"><span aria-hidden="true">ⓘ</span></button><button class="header-icon" id="settings" title="Paramètres" aria-label="Paramètres"><span aria-hidden="true">⚙</span></button></header>
-<div class="layout"><aside><h3>Simulation</h3>
+<div class="layout"><aside><div id="scenarioControls"><h3>Simulation</h3>
 <label><input type="checkbox" id="temporal"> Simulation temporelle</label>
 <div id="timeSettings" hidden><div id="timeControls"></div></div>
 <h3>Fuites</h3>
@@ -11,8 +11,16 @@
 <div id="sourceControls"><label class="setting"><span id="leakLabel"></span><output id="intensityValue"></output>
 <input type="range" id="intensity" min="0" max="100" step="1"></label></div>
 <button id="removeLeak" hidden></button>
-<h3>Affichage</h3><div id="displayControls"></div></aside>
+<h3>Affichage</h3><div id="displayControls"></div></div>
+<label class="setting" id="blockToggle"><input type="checkbox" id="blockMode"> Plan d’évacuation par bloc</label>
+<div id="blockTools" hidden>
+<h3>Blocs du site</h3>
+<div id="blockList"></div>
+<p>Ces plans fixes utilisent deux sorties et cinq départs par bloc. Les réglages de la simulation sont conservés.</p>
+<button id="backToScenario">Retour à la simulation</button>
+</div></aside>
 <section id="mapPanel"><nav id="toolbar" aria-label="Outils de la carte">
+<strong id="blockTitle" hidden>Plans fixes</strong>
 <button data-mode="person"><b class="pin person" id="activePin">P1</b>Déplacer</button>
 <button data-mode="add">+ Personne</button>
 <button data-mode="source"><b class="pin source" id="activeLeak">F1</b>Déplacer</button>
@@ -20,10 +28,21 @@
 <button data-mode="exits"><b class="pin exit">S</b>Sortie</button>
 <div class="view-tools"><button id="fit">Vue complète</button><button id="full" aria-label="Plein écran">⛶</button><button id="minus" aria-label="Réduire">−</button><button id="plus" aria-label="Agrandir">+</button></div></nav>
 <div id="hint" role="status"></div><div class="map-area"><div id="viewport"><canvas id="map" aria-label="Plan interactif du site"></canvas></div><small id="scale"></small></div>
+<div id="blockLegend" hidden><b>●</b> Départs &nbsp; <strong>➜</strong> Trajets fixes &nbsp; <span>●</span> Sortie retenue &nbsp; ○ Autre sortie</div>
 <div class="map-key" aria-label="Légende"><strong>Légende</strong><span><b class="pin person">P</b>Personne</span><span><b class="pin source">F</b>Fuite</span><span><b class="pin exit">S</b>Sortie</span>
 <span><i class="route-line"></i>Trajet proposé</span><span id="referenceKey"><i class="route-line reference"></i>Trajet hors critère de risque</span>
 <div id="riskKey"><b>Indice de risque</b><span><i style="--tone:transparent"></i>&lt; 10</span><span><i style="--tone:#9ccc77"></i>10–&lt;25</span><span><i style="--tone:#efd257"></i>25–&lt;50</span><span><i style="--tone:#ec912d"></i>50–&lt;75</span><span><i style="--tone:#de464a"></i>≥ 75</span></div>
 <div id="classKey"><b>Terrain</b><span><i style="--tone:#b99943"></i>Indéterminé</span><span><i style="--tone:#607d8b"></i>Voie</span><span><i style="--tone:#583855"></i>Obstacle</span><span><i style="--tone:#73ad50"></i>Espace libre</span><span><i style="--tone:#a643d2"></i>Sortie</span></div></div></section>
+<aside id="blockReport" hidden>
+<h3>Étude par bloc</h3>
+<div id="blockStats" aria-live="polite"></div>
+<p>Simulation comparative uniquement. Ces trajets ne constituent pas une consigne d’évacuation.</p>
+<button id="blockPng" class="primary" disabled>Exporter le plan PNG</button>
+<details><summary>Méthode de calcul</summary>
+<p>Les cellules obstacles sont divisées en 24 groupes de tailles voisines. Une fuite unique est simulée près du centre de chaque groupe. Les 24 cas ont le même poids.</p>
+<p>Modèle statique, I = 100, α = 0,08 par case et λ = 5. Dijkstra minimise le coût sur la carte de risque moyenne, en suivant uniquement les voies, diagonales autorisées.</p>
+<p>On retient une sortie commune au bloc en comparant le coût moyen des cinq trajets. Le seuil de 75 est vérifié ensuite sur chaque scénario, départ compris. L’exposition est exprimée en points de risque × mètres.</p>
+</details></aside>
 <aside><h3>Résultats</h3><div id="playback" hidden><label>Instant simulé <output id="now"></output><input type="range" id="clock" min="0" value="0"></label><button id="play">Lire</button> <select id="speed" aria-label="Vitesse de lecture"><option value="0.25">×0,25</option><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option><option value="16">×16</option><option value="32">×32</option><option value="64">×64</option><option value="128">×128</option></select></div><div id="group">
 <strong id="summary"></strong>
 <dl id="groupMetrics" aria-label="Bilan des trajets proposés" aria-live="polite">
@@ -60,4 +79,4 @@
 <h3>Comparer les trajets</h3>
 <p>Le trajet proposé tient compte du terrain et de l’exposition simulée. Le trajet hors critère de risque utilise la distance et le terrain pour choisir son parcours. Son exposition est ensuite calculée pour permettre la comparaison.</p>
 <form method="dialog"><button>Fermer</button></form>
-</dialog><script src="/temporal.js"></script><script src="/ui.js"></script></html>
+</dialog><script src="/temporal.js"></script><script src="/ui.js"></script><script src="/blocks.js"></script></html>

@@ -4,6 +4,7 @@ const image = new Image();
 image.src = '/plan.png';
 image.onload = () => { fitCanvas(); draw(); };
 let site, state, result, mode, revision = 0, timer, zoom;
+let viewingBlocks=false;
 const defaults = {people:[[60,70]], leaks:[{source:[40,63],intensity:100}], alpha:.08, weight:5, threshold:75,
   temporal:true, walkSpeeds:[1], tau:15, stopEnabled:false, stopAt:45, departure:0, block:true, diagonal:true, unknown:true, heat:true, classes:false, compare:true};
 async function api(path, body) {
@@ -279,6 +280,10 @@ function draw(){
   const ctx=canvas.getContext('2d');
   if(image.naturalWidth)ctx.drawImage(image,0,0,canvas.width,canvas.height);
   ctx.scale(canvas.width / (cols*k), canvas.height / (rows*k));
+  if(viewingBlocks){
+    drawBlocks(ctx,k,line,pin);
+    return;
+  }
   const factor = state.temporal ? amplitude(simulated,state) : 1;
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
     if(state.classes){ctx.fillStyle=['#b9994370','#607d8b70','#58385590','#73ad5070','#a643d290'][site.grid[r][c]];ctx.fillRect(c*k,r*k,k,k);}
@@ -331,6 +336,11 @@ function draw(){
 }
 el('map').onclick=e=>{
   const box=e.currentTarget.getBoundingClientRect();
+  if(viewingBlocks){
+    pickBlock((e.clientX-box.left)/box.width*site.grid[0].length,
+              (e.clientY-box.top)/box.height*site.grid.length);
+    return;
+  }
   const p=[Math.floor((e.clientY-box.top)/box.height*site.grid.length),Math.floor((e.clientX-box.left)/box.width*site.grid[0].length)];
   const placingLeak=mode==='source'||mode==='addLeak';
   if(!placingLeak&&site.grid[p[0]][p[1]]===2){el('hint').textContent='Obstacle : choisissez une cellule accessible.';return;}
